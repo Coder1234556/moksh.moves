@@ -6,7 +6,7 @@ its an gesture tile game
 
 Hi, I’m **Moksh**, a class 12 student who got bored and ended up with a game you can play without touching anything. Tiles fall, music plays, and you hit them with your fingers, face or shoulders.
 
-**Play it here:** https://YOUR-DOMAIN.com
+**Play it here:** https://coder1234556.github.io/moksh.moves/
 
 ## How to play
 
