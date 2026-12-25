@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moksh’s Gesture Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#2a1a6e,#070a1f 70%);color:#fff;font:15px/1.5 Fredoka,system-ui,sans-serif;color-scheme:dark}
+video,canvas{position:fixed;inset:0;width:100%;height:100%}
+video{object-fit:cover;transform:scaleX(-1);opacity:.35}
+#ui{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px;padding:24px 16px 56px;text-align:center;background:#070a1fb8;backdrop-filter:blur(14px)}
+#ui>*{flex-shrink:0}
+h1{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;line-height:1.2;letter-spacing:-.04em;background:linear-gradient(100deg,#4df3ff,#a58bff,#ff6fa5);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{font:inherit;color:#fff;cursor:pointer;border:1px solid #ffffff2b;background:#ffffff12;border-radius:99px;padding:8px 18px}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(500px,100%)}
+#modes button{border-radius:22px;padding:14px 8px;font-weight:600;transition:.15s}
+#modes button:hover,#modes button:focus-visible{border-color:#4df3ff;transform:translateY(-3px);box-shadow:0 10px 30px #4df3ff33}
+#modes i{display:block;font:normal 2rem/1.4 sans-serif}
+#modes small{display:block;color:#b9c0ee;font-weight:400;font-size:12px}
+.seg{display:flex;padding:4px;border-radius:99px;background:#ffffff12}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:6px 18px;border-radius:99px;cursor:pointer}
+.seg input:checked+span{background:linear-gradient(100deg,#6d5cff,#ff5c8a);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid #4df3ff}
+#back{position:fixed;top:14px;right:14px}
+footer{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#aab2e8;pointer-events:none}
+[hidden]{display:none!important}
+#songs{flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:500px}
+.panel{width:min(500px,100%);padding:18px;border-radius:24px;background:linear-gradient(160deg,#ffffff18,#ffffff06);border:1px solid #ffffff2b;display:flex;flex-direction:column;gap:10px;align-items:center}
+#who,#say{width:100%;font:inherit;color:#fff;background:#0007;border:1px solid #ffffff2b;border-radius:12px;padding:8px 12px}
+#stars button{border:0;background:none;font-size:2rem;padding:0 4px;color:#565c8f}
+#stars button.on{color:#ffd166;text-shadow:0 0 16px #ffd166}
+#send,#share{background:linear-gradient(100deg,#6d5cff,#ff5c8a);border:0;font-weight:600}
+a{color:#4df3ff}
+footer a{pointer-events:auto;margin-left:8px}
+h1{animation:hue 8s linear infinite}
+@keyframes hue{50%{filter:hue-rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){h1{animation:none}}
+body[data-theme=xmas]{background:radial-gradient(120% 90% at 50% 0,#14614a,#07161d 70%)}
+body[data-theme=calm]{background:linear-gradient(170deg,#2b3566,#5a4a7a 55%,#1b2038)}
+body[data-theme=xmas] h1{background-image:linear-gradient(100deg,#ff7b86,#fff3d6,#5fe3a1)}
+#ui{background:#050b1466}
+#fx{z-index:5;pointer-events:none}
+#ui .seg{flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:500px}
+#modes{grid-template-columns:repeat(3,1fr)}
+#modes button:hover i{animation:bob .5s}
+#modes button:active{transform:scale(.94)}
+@keyframes bob{50%{transform:translateY(-6px) rotate(10deg)}}
+#ui{background:linear-gradient(135deg,#ffd9ec,#e4dcff 50%,#d3fff0);color:#241546;color-scheme:light;backdrop-filter:none;padding:40px 20px 80px}
+.page{width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:32px;animation:in .5s ease}
+@keyframes in{from{opacity:0;transform:translateY(24px)}}
+#p1{margin-block:auto}
+.col{display:flex;flex-direction:column;align-items:center;gap:14px}
+#ui h1,#ui h2{font-family:Shrikhand,cursive;font-weight:400;background:none;color:#241546;letter-spacing:0;animation:none;text-shadow:3px 3px 0 #ff9fd0}
+#ui h1{font-size:clamp(3rem,13vw,5.2rem);line-height:1.15}
+#ui h2{font-size:1.5rem}
+#ui button{color:#241546;background:#fff;border:2px solid #241546;box-shadow:4px 4px 0 #241546}
+#ui button:active{transform:translate(3px,3px);box-shadow:none}
+#ui .big{background:#ff4f9a;color:#fff;font-size:1.25rem;font-weight:700;padding:14px 34px}
+#ui #modes{width:100%;gap:16px}
+#ui #modes small{color:#6b5b95}
+#ui .seg{background:#fff;border:2px solid #241546}
+#ui .seg input:checked+span{color:#fff}
+#ui #name,#ui #who,#ui #say{background:#fff;color:#241546;border:2px solid #241546;border-radius:22px;padding:14px 20px;text-align:center;width:min(340px,100%)}
+#ui #stars button{border:0;background:none;box-shadow:none;color:#c9bfe0}
+#ui #stars button.on{color:#ff9d00}
+#ui a{color:#6a2cff}
+details{width:100%;background:#ffffffb8;border:2px solid #241546;border-radius:22px;padding:16px 20px}
+summary{cursor:pointer;font-weight:700}
+details[open]>:not(summary){margin-top:18px}
+#board{white-space:pre-line}
+.stick{display:flex;gap:30px;font-size:2.6rem}
+.stick span{animation:float 3s ease-in-out infinite}
+.stick span:nth-child(even){animation-delay:-1.5s}
+@keyframes float{50%{transform:translateY(-14px) rotate(9deg)}}
+footer{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:96%;background:#fff;color:#241546;border-radius:99px;padding:3px 12px;font-size:11px}
+footer a{color:#6a2cff}
+body[data-theme=retro]{background:linear-gradient(#2d1450,#a8325e 70%,#e8833a)}
+body[data-theme=retro]::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:6;background:repeating-linear-gradient(#0000 0 3px,#0002 3px 4px)}
+@media (max-width:420px){#ui #modes{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.page,.stick span{animation:none}}
+</style>
+<video id="v" muted playsinline></video>
+<canvas id="c"></canvas>
+<button id="back" hidden>Stop</button>
+<main id="ui">
+<section class="page" id="p1">
+  <div class="stick"><span>🎧</span><span>💿</span><span>🕹️</span><span>📼</span></div>
+  <h1>Moksh’s Gesture Game</h1>
+  <p>no touching. just vibes ✨</p>
+  <input id="name" maxlength="16" placeholder="what’s your name?" aria-label="Your name">
+  <button id="go" class="big">Insert coin 🪙</button>
+</section>
+<section class="page" id="p2" hidden>
+  <button id="home">← change name</button>
+  <div class="col"><h2 id="hi"></h2><p id="vibe"></p><p id="lvl"></p></div>
+  <p id="msg">Pick a tape, then tap a move to start.</p>
+  <div class="col"><h2>1. your mixtape 📼</h2><div class="seg"><label><input type="radio" name="s" value="ode"><span>Ode to Joy</span></label><label><input type="radio" name="s" value="elise"><span>Für Elise</span></label><label><input type="radio" name="s" value="jingle" checked><span>Jingle Bells</span></label><label><input type="radio" name="s" value="silent"><span>Silent Night</span></label><label><input type="radio" name="s" value="deck"><span>Deck the Halls</span></label><label><input type="radio" name="s" value="twinkle"><span>Twinkle</span></label><label><input type="radio" name="s" value="birthday"><span>Happy Birthday</span></label><label><input type="radio" name="s" value="koro"><span>Korobeiniki</span></label><label><input type="radio" name="s" value="mine"><span>My song</span></label></div><label>or your own MP3 <input type="file" id="file" accept="audio/*"></label></div>
+  <div class="col" style="width:100%"><h2>2. your move 🕹️</h2><div id="modes"><button data-m="finger"><i>☝️</i>Finger<small>slide to the lane</small></button><button data-m="signs"><i>✌️</i>Hand signs<small>fist, peace, palm</small></button><button data-m="mouth"><i>👄</i>Mouth<small>aim, then chomp</small></button><button data-m="eyes"><i>😉</i>Eyes<small>wink or blink</small></button><button data-m="tilt"><i>🙃</i>Head tilt<small>lean your head</small></button><button data-m="shoulder"><i>🤷</i>Shoulders<small>raise one side</small></button></div></div>
+  <button id="surprise" class="big">🎲 Surprise me</button>
+  <details><summary>🎛️ Vibe settings</summary><div class="col"><div class="seg"><label><input type="radio" name="d" value="0"><span>Chill</span></label><label><input type="radio" name="d" value="1" checked><span>Pro</span></label><label><input type="radio" name="d" value="2"><span>Insane</span></label><label><input type="radio" name="d" value="3"><span>Zen</span></label></div><div class="seg"><label><input type="radio" name="i" value="bell" checked><span>🔔 Bells</span></label><label><input type="radio" name="i" value="synth"><span>🎹 Synth</span></label><label><input type="radio" name="i" value="retro"><span>👾 8-bit</span></label></div><div class="seg"><label><input type="radio" name="t" value="xmas" checked><span>🎄 Xmas</span></label><label><input type="radio" name="t" value="retro"><span>🌇 Retro</span></label><label><input type="radio" name="t" value="neon"><span>⚡ Neon</span></label><label><input type="radio" name="t" value="calm"><span>🌙 Calm</span></label></div><label><input type="checkbox" id="swap"> swap left and right winks</label><small>Gold tiles give a life. 20 combo starts fever.</small></div></details>
+  <details><summary>🏆 Hall of fame</summary><p id="board"></p></details>
+  <details><summary>💌 How would you rate this game?</summary><div class="col"><div id="stars"></div><input id="who" placeholder="Your name"><textarea id="say" rows="3" placeholder="Drop a review"></textarea><button id="send">Send review</button><small id="sent"></small></div></details>
+  <details><summary>🎁 Share and support</summary><div class="col"><button id="share">Challenge a friend</button><button id="card">📸 Make my story card</button><button id="sponsor">💛 Sponsor or support</button></div></details>
+  <small>Your camera video stays on your device.</small>
+</section>
+</main>
+<canvas id="fx"></canvas>
+<footer>Prototype for demo<a href="https://instagram.com/m0kshhhhh" target="_blank" rel="noopener">IG: m0kshhhhh</a><a href="mailto:nftspaceship12@gmail.com">nftspaceship12@gmail.com</a></footer>
+<script type="module">
+const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const HOST = 'https://storage.googleapis.com/mediapipe-models/';
+const $ = id => document.getElementById(id);
+const video = $('v'), cv = $('c'), g = cv.getContext('2d');
+const MODES = {
+  finger:   {kind:'hand', lanes:4, steer:true, gap:.75, hint:'Move your finger to the tile’s lane'},
+  mouth:    {kind:'face', lanes:3, gap:1.15, hint:'Head to the lane, then open your mouth'},
+  eyes:     {kind:'face', lanes:3, gap:1.35, hint:'Wink left, blink both for middle, wink right'},
+  shoulder: {kind:'pose', lanes:3, steer:true, gap:1.15, hint:'Raise left, stay level, or raise right'},
+  signs: {kind:'hand', lanes:3, steer:true, gap:1.2, hint:'✊ left, ✌️ middle, ✋ right'},
+  tilt: {kind:'face', lanes:3, steer:true, gap:1.15, hint:'Tilt your head left or right'}
+};
+const DIFF = [[2.7,1.25], [2,1], [1.55,.8], [2.9,1.35]]; // fall time, spacing
+const THEMES = {retro:['#ff6b6b','#ffd166','#4dd4c6','#c77dff'], xmas:['#ff5d6c','#5fe3a1','#ffd166','#9fd8ff'], neon:['#4df3ff','#a58bff','#ff6fa5','#ffd166'], calm:['#9fd8ff','#c3b6ff','#ffc2d4','#bff0d4']};
+let COLORS = THEMES.xmas, lastU = 0;
+// Public-domain melodies: x = D#5, g = G#4
+const FREQ = {C:262,D:294,E:330,F:349,G:392,g:415,A:440,B:494,c:523,d:587,e:659,x:622,b:247,f:698,h:784,a:880};
+const SONGS = {
+  silent: 'GAGEGAGEddBccGAAcBAGAGEAAcBAGAGEddfdBcecGEGFDC',
+  deck: 'GFEDCDECDEFDEDCbCGFEDCDECDEFDEDCbC',
+  birthday: 'GGAGcBGGAGdcGGhecBAffecdc',
+  koro: 'eBcdcBAAcedcBcdecAAdfahfecedcBBcdecAA',
+  ode: 'EEFGGFEDCCDEEDDEEFGGFEDCCDEDCC',
+  elise: 'exexeBdcACEABEgBcEexexeBdcACEABEcBA',
+  jingle: 'EEEEEEEGCDEFFFFFEEEEEDDEDGEEEEEEEGCDEFFFFFEEEGGFDC',
+  twinkle: 'CCGGAAGFFEEDDCGGFFEEDGGFFEEDCCGGAAGFFEEDDC'
+};
+const MAIL = 'nftspaceship12@gmail.com';
+const pick = n => document.querySelector(`[name=${n}]:checked`).value;
+const cache = {};
+let ac, det, mode, M, T, spread, state = 'menu', busy, raf, W, H, start, prev, lastFrame, lastSeen, dot,
+    lane, target, pos, tiles, parts, pop, nextAt, gap, score, combo, maxCombo, hits, misses, lives, flash,
+    armed, last, held, base, frames, fps, fpsAt,
+    song, src, glow, cal, rating = 0;
+
+const time = () => ac.currentTime - start; // audio clock keeps tiles on the beat
+const mult = () => (1 + Math.min(3, Math.floor(combo / 10))) * (combo >= 20 ? 2 : 1);
+
+// Finds the beats in the player's own song: sudden rises in loudness, bass first
+async function findBeats(buf, minGap) {
+  const off = new OfflineAudioContext(1, buf.length, buf.sampleRate);
+  const node = off.createBufferSource(), low = off.createBiquadFilter();
+  node.buffer = buf; low.type = 'lowpass'; low.frequency.value = 200;
+  node.connect(low).connect(off.destination); node.start();
+  const scan = d => {
+    const hop = 1024, E = [], out = [];
+    for (let i = 0; i + hop < d.length; i += hop) {
+      let sum = 0;
+      for (let j = i; j < i + hop; j++) sum += d[j] * d[j];
+      E.push(Math.sqrt(sum / hop));
+    }
+    const F = E.map((e, i) => Math.max(0, e - (E[i - 1] || 0)));
+    F.forEach((v, i) => {
+      const near = F.slice(Math.max(0, i - 40), i + 40), t = i * hop / buf.sampleRate;
+      const mean = near.reduce((a, b) => a + b, 0) / near.length;
+      if (v > mean * 1.6 + .003 && v >= F[i - 1] && v >= F[i + 1] && t - (out.at(-1) ?? -9) >= minGap) out.push(t);
+    });
+    return out;
+  };
+  const bass = scan((await off.startRendering()).getChannelData(0));
+  return bass.length > buf.duration / 3 ? bass : scan(buf.getChannelData(0));
+}
+
+async function chart() {
+  const min = M.gap * spread, name = pick('s');
+  if (name === 'mine') {
+    const file = $('file').files[0];
+    if (!file) throw new Error('Choose a song file first');
+    $('msg').textContent = 'Finding the beats in your song…';
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const list = (await findBeats(buf, min * .7)).map(at => ({at}));
+    if (!list.length) throw new Error('No beats found in that file');
+    return {buf, list};
+  }
+  let at = .5;
+  const notes = SONGS[name];
+  return {list: [...notes + notes].map((n, i) => ({at: at += min * (i < notes.length ? 1 : .85), f: FREQ[n]}))};
+}
+function resize() {
+  const d = Math.min(devicePixelRatio, 1.5);
+  W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+function tone(f, d, type, v) {
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.value = f;
+  a.gain.setValueAtTime(v, t);
+  a.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(a).connect(ac.destination);
+  o.start(t); o.stop(t + d);
+}
+
+async function load(kind) {
+  const v = await import(CDN + '/vision_bundle.mjs');
+  const files = await v.FilesetResolver.forVisionTasks(CDN + '/wasm');
+  const [Task, path] = {
+    hand: [v.HandLandmarker, 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'],
+    face: [v.FaceLandmarker, 'face_landmarker/face_landmarker/float16/1/face_landmarker.task'],
+    pose: [v.PoseLandmarker, 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task']
+  }[kind];
+  const make = delegate => Task.createFromOptions(files, {
+    baseOptions: {modelAssetPath: HOST + path, delegate},
+    runningMode: 'VIDEO',
+    ...(kind === 'face' && {outputFaceBlendshapes: true})
+  });
+  return make('GPU').catch(() => make('CPU'));
+}
+
+async function begin(name) {
+  if (busy) return;
+  busy = true;
+  ac ??= new AudioContext({latencyHint: 'interactive'}); ac.resume();
+  $('msg').textContent = 'Warming up the camera and AI…';
+  try {
+    video.srcObject ??= await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 480}, height: {ideal: 360}, frameRate: {ideal: 60}}});
+    await video.play();
+    mode = name; M = MODES[name];
+    det = cache[M.kind] ??= await load(M.kind);
+    det.detectForVideo(video, performance.now()); // warm-up
+    [T, spread] = DIFF[pick('d')];
+    song = await chart();
+  } catch (e) {
+    $('msg').textContent = 'Could not start: ' + e.message + '. Allow the camera, check internet, and open this in Chrome or Safari, not inside Instagram.';
+    busy = false; return;
+  }
+  busy = false;
+  tiles = song.list.map((n, i) => ({...n, lane: Math.random() * M.lanes | 0, gold: i % 12 === 11}));
+  parts = []; pop = {life: 0}; glow = 0; cal = {x: .5, j: 0, a: 0, b: 0};
+  score = combo = maxCombo = hits = misses = flash = held = base = frames = fps = 0;
+  lives = 5; lane = 1; target = pos = 1.5; armed = true; dot = null; lastFrame = -1; lastSeen = -1e9;
+  prev = fpsAt = performance.now(); start = ac.currentTime + 3; state = 'play';
+  navigator.wakeLock?.request('screen').catch(() => {});
+  if (song.buf) { src = ac.createBufferSource(); src.buffer = song.buf; src.connect(ac.destination); src.start(start); }
+  $('ui').hidden = true; $('back').hidden = false;
+  loop();
+}
+
+function end(won) {
+  state = 'menu'; cancelAnimationFrame(raf); src?.stop(); src = null; ac.resume();
+  let best = score;
+  try { best = Math.max(score, +localStorage['moksh_' + mode] || 0); localStorage['moksh_' + mode] = best; } catch {}
+  const acc = Math.round(100 * hits / (hits + misses || 1));
+  const grade = acc >= 95 ? 'S' : acc >= 85 ? 'A' : acc >= 70 ? 'B' : acc >= 50 ? 'C' : 'D';
+  $('msg').textContent = `${won === true ? 'Song cleared!' : 'Game over.'} Grade ${grade}. Score ${score}, best ${best}, accuracy ${acc}%, top combo ${maxCombo}.`;
+  $('ui').scrollTop = 0;
+  try { localStorage.moksh_xp = +(localStorage.moksh_xp || 0) + score; } catch {}
+  let top = [];
+  try { top = JSON.parse(localStorage.moksh_top || '[]'); } catch {}
+  top = [...top, {n: player, s: score}].sort((a, b) => b.s - a.s).slice(0, 5);
+  try { localStorage.moksh_top = JSON.stringify(top); } catch {}
+  showBoard();
+  showLevel();
+  if (won === true) chime([523,659,784,1047,1319]);
+  $('ui').hidden = false; $('back').hidden = true;
+  g.clearRect(0, 0, W, H);
+}
+
+// Jitter is damped, big moves pass straight through
+function steer(u) {
+  u = Math.max(.5, Math.min(M.lanes - .5, u));
+  target += (u - target) * Math.min(1, .55 + Math.abs(u - target));
+  if (Math.abs(target - lane - .5) > .53) lane = Math.floor(target);
+}
+
+function read(r) {
+  if (M.kind === 'hand') {
+    const h = r.landmarks[0];
+    if (!h) return false;
+    dot = h;
+    if (mode === 'signs') {
+      const far = i => Math.hypot(h[i].x - h[0].x, h[i].y - h[0].y);
+      const n = [8,12,16,20].filter(i => far(i) > far(i - 2) * 1.15).length;
+      const l = n === 0 ? 0 : n === 2 ? 1 : n === 4 ? 2 : -1;
+      if (l >= 0) { lane = l; target = l + .5; }
+    } else {
+      const u = (1 - h[8].x - .22) / .56 * M.lanes;
+      steer(u + (u - lastU) * .4); lastU = u; // small prediction hides camera lag
+    }
+  } else if (M.kind === 'pose') {
+    const p = r.landmarks[0];
+    if (!p || p[11].visibility < .5 || p[12].visibility < .5) return false;
+    dot = [p[11], p[12]];
+    const tilt = (p[12].y - p[11].y) * video.videoHeight / (Math.abs(p[11].x - p[12].x) * video.videoWidth || 1);
+    if (time() < 0) base += (tilt - base) * .25;
+    steer(1.5 - (tilt - base) / .11);
+  } else {
+    const p = r.faceLandmarks[0];
+    if (!p) return false;
+    dot = [p[1], p[33], p[263], p[13], p[14]];
+    const s = {};
+    for (const c of r.faceBlendshapes[0].categories) s[c.categoryName] = c.score;
+    if (time() < 0) {
+      cal.x += (p[1].x - cal.x) * .2; cal.j += (s.jawOpen - cal.j) * .2;
+      cal.a += (s.eyeBlinkLeft - cal.a) * .2; cal.b += (s.eyeBlinkRight - cal.b) * .2;
+    }
+    if (mode === 'tilt') {
+      const roll = (p[263].y - p[33].y) * video.videoHeight / ((p[263].x - p[33].x) * video.videoWidth || 1);
+      if (time() < 0) base += (roll - base) * .25;
+      steer(1.5 - (roll - base) / .14);
+    } else if (mode === 'mouth') {
+      steer(1.5 + (cal.x - p[1].x) / .11);
+      const jaw = s.jawOpen - cal.j;
+      if (jaw > .25 && armed) { armed = false; hit(lane); }
+      if (jaw < .13) armed = true;
+    } else {
+      let a = s.eyeBlinkLeft - cal.a * .7, b = s.eyeBlinkRight - cal.b * .7;
+      if ($('swap').checked) [a, b] = [b, a];
+      const w = a > .3 && a - b > .15 ? 0 : b > .3 && b - a > .16 ? 2 : Math.min(a, b) > .36 ? 1 : -1;
+      held = w === last ? held + 1 : 1; last = w;
+      if (a < .3 && b < .3) armed = true;
+      if (w >= 0 && held >= (Math.abs(a - b) > .4 ? 1 : 2) && armed) { armed = false; lane = w; target = w + .5; hit(w); }
+    }
+  }
+  return true;
+}
+
+function hit(l) {
+  const t = time(), off = n => t - n.at - (M.steer ? 0 : .08); // forgive camera lag
+  const n = tiles.find(n => !n.done && n.lane === l && off(n) > (M.steer ? -.06 : -.3) && off(n) < (M.steer ? .22 : .3));
+  if (!n) return;
+  let d = Math.abs(off(n)), [word, pts] = d < .09 ? ['Perfect', 3] : d < .18 ? ['Great', 2] : ['Good', 1];
+  n.done = true; hits++; maxCombo = Math.max(maxCombo, ++combo);
+  score += pts * 100 * mult() * (n.gold ? 3 : 1); flash = 1;
+  if (n.gold) { lives = Math.min(5, lives + 1); word = 'Gold! Life up'; }
+  pop = {word, life: 1};
+  const [x, y] = pt(l + .5, 1);
+  for (let i = 0; i < 20; i++) parts.push({x, y, vx: (Math.random() - .5) * 450, vy: -Math.random() * 500, life: 1, c: COLORS[l]});
+  play(n.f || 880);
+  if (combo % 10 === 0) chime([523,659,784,1047]);
+}
+
+// Perspective: u is the lane position, p is 0 far away and 1 at the hit line
+function pt(u, p) {
+  const s = 1 / (1 + (1 - p) * 1.8);
+  return [W / 2 + (u / M.lanes - .5) * Math.min(W * .96, H * .75) * s, H * .8 * s];
+}
+function quad(u0, u1, p0, p1, fill) {
+  g.beginPath();
+  g.moveTo(...pt(u0, p0)); g.lineTo(...pt(u1, p0)); g.lineTo(...pt(u1, p1)); g.lineTo(...pt(u0, p1));
+  g.fillStyle = fill; g.fill();
+}
+function text(s, x, y, size, color = '#fff') {
+  g.font = `800 ${size}px Fredoka, system-ui`; g.textAlign = 'center';
+  g.fillStyle = color; g.fillText(s, x, y);
+}
+function circle(x, y, r, color) {
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = color; g.fill();
+}
+
+function draw(t, dt, lost) {
+  g.clearRect(0, 0, W, H);
+  if (glow > 0 || combo >= 20) {
+    g.fillStyle = `hsla(${combo >= 20 ? t * 120 % 360 : 250},90%,60%,${(combo >= 20 ? .1 : 0) + Math.max(0, glow) * .12})`;
+    g.fillRect(0, 0, W, H); glow -= dt * 4;
+  }
+  for (let i = 0; i < M.lanes; i++) {
+    quad(i + .02, i + .98, 0, 1.15, i === lane ? COLORS[i] + '40' : '#080b2499');
+    quad(i, i + .015, 0, 1.15, '#ffffff30');
+  }
+  quad(0, M.lanes, .988, 1.012, flash > 0 ? '#ffffff' : '#ff6fa5'); flash -= dt * 8;
+  for (const n of tiles) {
+    const p = 1 - (n.at - t) / T;
+    if ((n.done && !n.miss) || p < 0 || p > 1.15) continue;
+    const c = n.miss ? '#ff3b5c' : n.gold ? '#ffd700' : COLORS[n.lane];
+    quad(n.lane + .04, n.lane + .96, p - .085, p + .055, c + '40');
+    quad(n.lane + .1, n.lane + .9, p - .07, p + .04, c);
+    quad(n.lane + .16, n.lane + .84, p + .014, p + .028, '#ffffffcc');
+  }
+  const [mx, my] = pt(pos, 1);
+  circle(mx, my, 30, '#ffffff38');
+  text(mode === 'signs' ? ['✊','✌️','✋'][lane] : {finger:'☝️', mouth:'👄', eyes:'😉', shoulder:'🤷', tilt:'🙃'}[mode], mx, my + 10, 28);
+  if (dot && !lost) {
+    const k = Math.max(W / video.videoWidth, H / video.videoHeight), vw = video.videoWidth * k, vh = video.videoHeight * k;
+    for (const q of dot) circle((W - vw) / 2 + (1 - q.x) * vw, (H - vh) / 2 + q.y * vh, 4, '#ffd166cc');
+  }
+  parts = parts.filter(p => (p.life -= dt * 1.8) > 0);
+  for (const p of parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt;
+    g.globalAlpha = p.life; circle(p.x, p.y, 5 * p.life, p.c);
+  }
+  g.globalAlpha = 1;
+  text(score.toLocaleString(), W / 2, 54, 38);
+  text('♥'.repeat(Math.max(0, lives)), W / 2, 82, 18, '#ff6fa5');
+  if (combo > 2) text(`${combo >= 20 ? 'Fever! ' : ''}${combo} combo ×${mult()}`, W / 2, 108, 14, '#4df3ff');
+  text(`Tracking ${fps} fps`, 70, 30, 11, '#aab2e8');
+  text(M.hint, W / 2, H - 46, Math.min(13, W / 28), '#dfe3ff');
+  if (pop.life > 0) {
+    g.globalAlpha = pop.life; text(pop.word, W / 2, H * .55 - (1 - pop.life) * 30, 30, '#ffd166');
+    g.globalAlpha = 1; pop.life -= dt * 2.2;
+  }
+  if (lost) text({hand: 'Show your hand ☝️', face: 'Show your face', pose: 'Move back to show both shoulders'}[M.kind], W / 2, H * .45, Math.min(24, W / 18));
+  else if (t < 0) text(Math.ceil(-t), W / 2, H * .45, 90);
+}
+
+function loop() {
+  if (state !== 'play') return;
+  const now = performance.now(), dt = Math.min(.05, (now - prev) / 1000);
+  if (video.currentTime !== lastFrame) {
+    lastFrame = video.currentTime; frames++;
+    if (read(det.detectForVideo(video, now))) lastSeen = now;
+  }
+  if (now - fpsAt > 1000) { fps = frames; frames = 0; fpsAt = now; }
+  const lost = now - lastSeen > 350; // short dropouts don't pause
+  if (lost !== (ac.state === 'suspended')) lost ? ac.suspend() : ac.resume(); // pauses song and tiles
+  prev = now;
+  const t = time();
+  if (M.steer && !lost) hit(lane);
+  for (const n of tiles) {
+    if (!n.beat && t >= n.at) { n.beat = true; glow = 1; if (!song.buf) tone(70, .14, 'sine', .3); }
+    if (!n.done && t - n.at > .4) {
+      n.done = n.miss = true; combo = 0; misses++; lives -= pick('d') === '3' ? 0 : 1;
+      tone(110, .22, 'sawtooth', .12);
+    }
+  }
+  tiles = tiles.filter(n => t - n.at < .8);
+  pos += (target - pos) * (1 - Math.exp(-dt * 40));
+  draw(t, dt, lost);
+  if (lives <= 0 || !tiles.length) return end(lives > 0);
+  raf = requestAnimationFrame(loop);
+}
+
+for (const b of document.querySelectorAll('[data-m]')) b.onclick = () => begin(b.dataset.m);
+$('back').onclick = () => end(false);
+$('file').onchange = () => document.querySelector('[value=mine]').checked = true;
+
+$('stars').innerHTML = [1,2,3,4,5].map(i => `<button data-r="${i}" aria-label="${i} stars">★</button>`).join('');
+$('stars').onclick = e => {
+  rating = +e.target.dataset.r || rating;
+  [...$('stars').children].forEach((b, i) => b.classList.toggle('on', i < rating));
+};
+$('send').onclick = async () => {
+  if (!rating) return $('sent').textContent = 'Tap a star first.';
+  const review = {_subject: `Game review: ${rating}/5`, name: $('who').value, rating, message: $('say').value};
+  $('send').disabled = true; $('sent').textContent = 'Sending…';
+  try {
+    const r = await fetch('https://formsubmit.co/ajax/' + MAIL, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(review)});
+    const j = await r.json();
+    if (!r.ok || String(j.success) !== 'true') throw 0;
+    $('sent').textContent = 'Thanks! Your review was sent.';
+  } catch {
+    const body = encodeURIComponent(`${review.message}\n\nRating: ${rating}/5\nFrom: ${review.name}`);
+    $('sent').innerHTML = `Could not send. <a href="mailto:${MAIL}?subject=Game%20review&body=${body}">Email it instead</a>`;
+  }
+  $('send').disabled = false;
+};
+$('share').onclick = async () => {
+  const text = `I scored ${score || 0} in Moksh’s Gesture Game. Can you beat me? ${location.protocol.startsWith('http') ? location.href : ''}`;
+  try {
+    if (navigator.share) await navigator.share({text});
+    else { await navigator.clipboard.writeText(text); $('share').textContent = 'Copied! Paste it to a friend'; }
+  } catch {}
+};
+
+function play(f) {
+  const i = pick('i');
+  if (i === 'bell') { tone(f * 2, .9, 'sine', .22); tone(f * 5.4, .25, 'sine', .05); }
+  else if (i === 'retro') tone(f, .2, 'square', .1);
+  else { tone(f, .45, 'triangle', .3); tone(f * 2, .2, 'sine', .1); }
+}
+function chime(list) { list.forEach((f, i) => setTimeout(() => tone(f, .5, 'sine', .12), i * 80)); }
+function showLevel() {
+  let xp = 0; try { xp = +localStorage.moksh_xp || 0; } catch {}
+  const l = Math.floor(Math.sqrt(xp / 2000)) + 1;
+  $('lvl').textContent = `Level ${l} ${['Elf','Snow Star','Beat Wizard','Gesture Legend'][Math.min(3, l / 3 | 0)]}, ${2000 * l * l - xp} XP to level ${l + 1}`;
+}
+showLevel();
+document.body.dataset.theme = 'xmas';
+for (const r of document.querySelectorAll('[name=t]')) r.onchange = () => { document.body.dataset.theme = r.value; COLORS = THEMES[r.value]; };
+$('ui').addEventListener('pointerdown', () => {
+  ac ??= new AudioContext({latencyHint: 'interactive'}); ac.resume();
+  tone([523,659,784,880][Math.random() * 4 | 0], .4, 'sine', .07);
+});
+
+$('card').onclick = () => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1920;
+  const bg = x.createLinearGradient(0, 0, 0, 1920); bg.addColorStop(0, '#0f4d3a'); bg.addColorStop(1, '#3a0d24');
+  x.fillStyle = bg; x.fillRect(0, 0, 1080, 1920); x.textAlign = 'center'; x.fillStyle = '#fff';
+  for (const [t, size, y] of [['Moksh’s Gesture Game',70,500], [`${player} scored`,60,700], [score || 0,240,900], [`Top combo ${maxCombo || 0}`,60,1050], ['Can you beat me?',80,1350], ['IG: m0kshhhhh',50,1750]]) {
+    x.font = `800 ${size}px Fredoka, system-ui`; x.fillText(t, 540, y);
+  }
+  c.toBlob(b => {
+    const file = new File([b], 'moksh-score.png', {type: 'image/png'});
+    if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click();
+  });
+};
+const UPI = ''; // put your UPI ID between the quotes to turn the support button into a UPI tip
+$('sponsor').onclick = () => location.href = UPI ? `upi://pay?pa=${UPI}&pn=Moksh&cu=INR` : `mailto:${MAIL}?subject=Sponsor%20your%20game`;
+
+// Snow that drifts away from your cursor and bursts where you tap
+const fx = $('fx'), f = fx.getContext('2d');
+const flakes = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .02 + Math.random() * .05}));
+let mouse = {x: -999, y: -999}, before = 0;
+addEventListener('pointermove', e => mouse = {x: e.clientX, y: e.clientY});
+addEventListener('pointerdown', e => {
+  for (let i = 0; i < 12; i++) flakes.push({x: e.clientX / innerWidth, y: e.clientY / innerHeight, r: 3, v: (Math.random() - .5) * .3, vx: (Math.random() - .5) * .3, life: .8});
+});
+function snow(now) {
+  const dt = Math.min(.05, (now - before) / 1000), w = innerWidth, h = innerHeight; before = now;
+  if (fx.width !== w || fx.height !== h) { fx.width = w; fx.height = h; }
+  f.clearRect(0, 0, w, h); f.fillStyle = state === 'play' ? '#fff' : '#ff6fb5';
+  f.globalAlpha = state === 'play' ? .3 : .75;
+  for (let i = flakes.length; i--;) {
+    const p = flakes[i];
+    p.y += p.v * dt; p.x += (p.vx || Math.sin(now / 1500 + i) * .01) * dt;
+    const dx = p.x * w - mouse.x;
+    if (Math.hypot(dx, p.y * h - mouse.y) < 90) p.x += Math.sign(dx) * dt * .12;
+    if (p.life && (p.life -= dt) < 0) { flakes.splice(i, 1); continue; }
+    if (p.y > 1) p.y = 0;
+    f.beginPath(); f.arc(p.x * w, p.y * h, p.r, 0, 7); f.fill();
+  }
+  requestAnimationFrame(snow);
+}
+requestAnimationFrame(snow);
+
+let player = 'player';
+const VIBES = ['main character energy today ✨', 'your aim is unmatched 🎯', 'certified rhythm bestie 💿', 'lowkey a legend 🕹️', 'vibes: immaculate 🌈'];
+const any = list => list[Math.random() * list.length | 0];
+function showBoard() {
+  let top = [];
+  try { top = JSON.parse(localStorage.moksh_top || '[]'); } catch {}
+  $('board').textContent = top.map((e, i) => `${['🥇','🥈','🥉','4.','5.'][i]} ${e.n}: ${e.s}`).join('\n') || 'No scores yet. Be the first.';
+}
+function go() {
+  player = $('name').value.trim() || 'player';
+  try { localStorage.moksh_name = player; } catch {}
+  $('hi').textContent = `heyy ${player}!`; $('vibe').textContent = any(VIBES); $('who').value = player;
+  $('p1').hidden = true; $('p2').hidden = false; $('ui').scrollTop = 0;
+  ac ??= new AudioContext({latencyHint: 'interactive'}); ac.resume();
+  chime([988, 1319]);
+}
+$('go').onclick = go;
+$('name').onkeydown = e => { if (e.key === 'Enter') go(); };
+$('home').onclick = () => { $('p2').hidden = true; $('p1').hidden = false; };
+$('surprise').onclick = () => {
+  any([...document.querySelectorAll('[name=s]:not([value=mine])')]).checked = true;
+  begin(any(Object.keys(MODES)));
+};
+try { $('name').value = localStorage.moksh_name || ''; } catch {}
+showBoard();
+</script>
+</html>
